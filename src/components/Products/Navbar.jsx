@@ -1,0 +1,245 @@
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "../../axios";
+
+const Navbar = ({ onSelectCategory, onSearch }) => {
+  const getInitialTheme = () => {
+    const storedTheme = localStorage.getItem("theme");
+    return storedTheme ? storedTheme : "light-theme";
+  };
+
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [theme, setTheme] = useState(getInitialTheme());
+  const [input, setInput] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [noResults, setNoResults] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const navigate = useNavigate();
+  const isAuthenticated = localStorage.getItem("token");
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const response = await axios.get("http://localhost:8080/api/products");
+      setSearchResults(response.data);
+      console.log(response.data);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    }
+  };
+
+  const handleChange = async (value) => {
+    setInput(value);
+    if (value.length >= 1) {
+      setShowSearchResults(true);
+      try {
+        const response = await axios.get(
+          `http://localhost:8080/api/products/search?keyword=${value}`
+        );
+        setSearchResults(response.data);
+        setNoResults(response.data.length === 0);
+        console.log(response.data);
+      } catch (error) {
+        console.error("Error searching:", error);
+      }
+    } else {
+      setShowSearchResults(false);
+      setSearchResults([]);
+      setNoResults(false);
+    }
+  };
+
+const handleCategorySelect = async (category) => {
+  setSelectedCategory(category);
+  try {
+    // Call the backend endpoint for category filtering
+    const response = await axios.get(
+      `http://localhost:8080/api/products/category/${category}`
+    );
+    setSearchResults(response.data); // show only products of selected category
+    setShowSearchResults(true);
+    setNoResults(response.data.length === 0);
+  } catch (error) {
+    console.error("Error fetching products by category:", error);
+  }
+};
+
+  const toggleTheme = () => {
+    const newTheme = theme === "dark-theme" ? "light-theme" : "dark-theme";
+    setTheme(newTheme);
+    localStorage.setItem("theme", newTheme);
+  };
+
+  useEffect(() => {
+    document.body.className = theme;
+  }, [theme]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("jwtToken");
+    navigate("/login");
+    window.location.reload(); // Force a reload to clear all states and re-render
+  };
+
+  // ✅ Updated categories for shoe store
+  const categories = [
+    "Gents",
+    "Ladies",
+    "Kids",
+    "Accessories",
+  ];
+
+  return (
+    <>
+      <header>
+        <nav className="navbar navbar-expand-lg fixed-top">
+          <div className="container-fluid">
+            {/* ✅ Branding with shoe icon */}
+            <Link className="navbar-brand" to="/">
+              <i className="bi bi-bag-check-fill me-2"></i> HappyHeels
+            </Link>
+
+            <button
+              className="navbar-toggler"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#navbarSupportedContent"
+              aria-controls="navbarSupportedContent"
+              aria-expanded="false"
+              aria-label="Toggle navigation"
+            >
+              <span className="navbar-toggler-icon"></span>
+            </button>
+
+            <div
+              className="collapse navbar-collapse"
+              id="navbarSupportedContent"
+            >
+              <ul className="navbar-nav me-auto mb-2 mb-lg-0">
+                <li className="nav-item">
+                  <Link className="nav-link active" aria-current="page" to="/">
+                    Home
+                  </Link>
+                </li>
+
+                {isAuthenticated && (
+                  <li className="nav-item">
+                    <Link className="nav-link" to="/add_product">
+                      Add Product
+                    </Link>
+                  </li>
+                )}
+
+                {/* ✅ Categories dropdown for shoes */}
+                <li className="nav-item dropdown">
+                  <Link
+                    className="nav-link dropdown-toggle"
+                    to="/"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    Categories
+                  </Link>
+                  <ul className="dropdown-menu">
+                    {categories.map((category) => (
+                      <li key={category}>
+                        <button
+                          className="dropdown-item"
+                          onClick={() => handleCategorySelect(category)}
+                        >
+                          {category}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              </ul>
+
+              {/* ✅ Theme toggle */}
+              <button className="theme-btn" onClick={() => toggleTheme()}>
+                {theme === "dark-theme" ? (
+                  <i className="bi bi-moon-fill"></i>
+                ) : (
+                  <i className="bi bi-sun-fill"></i>
+                )}
+              </button>
+
+              <div className="d-flex align-items-center cart">
+                {isAuthenticated ? (
+                  <>
+                    {/* ✅ Renamed Cart to My Bag */}
+                    <Link to="/cart" className="nav-link text-dark">
+                      <i
+                        className="bi bi-bag-fill me-2"
+                        style={{ display: "flex", alignItems: "center" }}
+                      >
+                        My Bag
+                      </i>
+                    </Link>
+                    <button
+                      className="btn btn-outline-danger"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="nav-link text-dark">
+                      Login
+                    </Link>
+                    <Link to="/register" className="nav-link text-dark ms-2">
+                      Register
+                    </Link>
+                  </>
+                )}
+
+                {/* ✅ Updated placeholder */}
+                <input
+                  className="form-control me-2 ms-2"
+                  type="search"
+                  placeholder="Search shoes..."
+                  aria-label="Search"
+                  value={input}
+                  onChange={(e) => handleChange(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                />
+
+                {/* ✅ Search results */}
+                {showSearchResults && (
+                  <ul className="list-group search-results">
+                    {searchResults.length > 0 ? (
+                      searchResults.map((result) => (
+                        <li key={result.id} className="list-group-item">
+                          <Link
+                            to={`/product/${result.id}`}
+                            className="search-result-link"
+                          >
+                            <span>{result.name}</span>
+                          </Link>
+                        </li>
+                      ))
+                    ) : (
+                      noResults && (
+                        <p className="no-results-message">
+                          No shoes found with that name
+                        </p>
+                      )
+                    )}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        </nav>
+      </header>
+    </>
+  );
+};
+
+export default Navbar;
