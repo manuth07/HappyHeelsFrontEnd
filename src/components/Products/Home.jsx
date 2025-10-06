@@ -77,16 +77,7 @@ const Home = ({ selectedCategory }) => {
 
   return (
     <>
-      <div
-        className="grid"
-        style={{
-          marginTop: "64px",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-          gap: "20px",
-          padding: "20px",
-        }}
-      >
+      <div className="grid" style={{ marginTop: "64px", gap: "20px", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", padding: "20px" }}>
         {filteredProducts.length === 0 ? (
           <h2
             className="text-center"
@@ -104,95 +95,40 @@ const Home = ({ selectedCategory }) => {
             const isLoading = imageLoading[id] !== false;
 
             return (
-              <div
-                className="card mb-3"
-                style={{
-                  width: "250px",
-                  height: "360px",
-                  boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-                  borderRadius: "10px",
-                  overflow: "hidden", 
-                  backgroundColor: productAvailable ? "#fff" : "#ccc",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: 'flex-start',
-                  alignItems: 'stretch'
-                }}
-                key={id}
-              >
+              <div className={`card mb-3 product-card`} style={{ backgroundColor: productAvailable ? "#fff" : "#ccc" }} key={id}>
                 <Link
                   to={`/product/${id}`}
                   style={{ textDecoration: "none", color: "inherit" }}
                 >
-                  <div style={{ position: 'relative', height: '150px' }}>
-                    {isLoading && (
-                      <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: '#f5f5f5'
-                      }}>
-                        Loading...
-                      </div>
-                    )}
+                  <div className="product-img-wrapper">
+                    {isLoading && (<div className="loading-overlay">Loading...</div>)}
                     <img
                       src={imageUrl}
                       alt={name}
                       onLoad={() => handleImageLoad(id)}
                       onError={() => handleImageError(id)}
-                      style={{
-                        width: "100%",
-                        height: "150px", 
-                        objectFit: "cover",  
-                        padding: "5px",
-                        margin: "0",
-                        borderRadius: "10px 10px 10px 10px", 
-                        display: isLoading ? 'none' : 'block'
-                      }}
+                      className="product-img"
+                      style={{ display: isLoading ? 'none' : 'block' }}
                     />
                   </div>
-                  <div
-                    className="card-body"
-                    style={{
-                      flexGrow: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      padding: "10px",
-                    }}
-                  >
+                  <div className="card-body card-body-flex">
                     <div>
-                      <h5
-                        className="card-title"
-                        style={{ margin: "0 0 10px 0", fontSize: "1.2rem" }}
-                      >
+                      <h5 className="card-title product-title">
                         {name.toUpperCase()}
                       </h5>
-                      <i
-                        className="card-brand"
-                        style={{ fontStyle: "italic", fontSize: "0.8rem" }}
-                      >
+                      <i className="card-brand brand-italic">
                         {"~ " + brand}
                       </i>
                     </div>
                     <hr className="hr-line" style={{ margin: "10px 0" }} />
                     <div className="home-cart-price">
-                      <h5
-                        className="card-text"
-                        style={{ fontWeight: "600", fontSize: "1.1rem", marginBottom: '5px' }}
-                      >
+                      <h5 className="card-text price-text">
                         <i className="bi bi-currency"></i>
                         Rs {price}
                       </h5>
                     </div>
                     <button
                       className="btn-hover color-9"
-                      style={{ margin: '10px 25px 0px' }}
                       onClick={(e) => {
                         e.preventDefault();
                         addToCart(product);

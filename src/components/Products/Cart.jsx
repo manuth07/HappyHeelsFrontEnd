@@ -1,29 +1,31 @@
 import React, { useContext, useState, useEffect } from "react";
 import AppContext from "../../Context/Context";
-import axios from "axios";
+import API from "../../axios";
 import CheckoutPopup from "./CheckoutPopup";
 import { Button } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
 
 const Cart = () => {
-  const { cart, removeFromCart , clearCart } = useContext(AppContext);
+  const { cart, removeFromCart, clearCart, user } = useContext(AppContext);
   const [cartItems, setCartItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const [cartImage, setCartImage] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchImagesAndUpdateCart = async () => {
       console.log("Cart", cart);
       try {
-        const response = await axios.get("http://localhost:8080/api/products");
+        const response = await API.get("/products");
         const backendProductIds = response.data.map((product) => product.id);
 
         const updatedCartItems = cart.filter((item) => backendProductIds.includes(item.id));
         const cartItemsWithImages = await Promise.all(
           updatedCartItems.map(async (item) => {
             try {
-              const response = await axios.get(
-                `http://localhost:8080/api/product/${item.id}/image`,
+              const response = await API.get(
+                `/product/${item.id}/image`,
                 { responseType: "blob" }
               );
               const imageFile = await converUrlToFile(response.data, response.data.imageName);
@@ -91,6 +93,16 @@ const Cart = () => {
     setCartItems(newCartItems);
   };
 
+  // ✅ Check if user is logged in before showing checkout
+  const handleCheckoutClick = () => {
+    if (!user && !localStorage.getItem('token')) {
+      // Save current cart and redirect to login
+      navigate('/login?redirect=/cart');
+      return;
+    }
+    setShowModal(true);
+  };
+
   const handleCheckout = async () => {
     try {
       for (const item of cartItems) {
@@ -107,8 +119,8 @@ const Cart = () => {
           new Blob([JSON.stringify(updatedProductData)], { type: "application/json" })
         );
   
-        await axios
-          .put(`http://localhost:8080/api/product/${item.id}`, cartProduct, {
+        await API
+          .put(`/product/${item.id}`, cartProduct, {
             headers: {
               "Content-Type": "multipart/form-data",
             },
@@ -135,6 +147,11 @@ const Cart = () => {
         {cartItems.length === 0 ? (
           <div className="empty" style={{ textAlign: "left", padding: "2rem" }}>
             <h4>Your cart is empty</h4>
+            {!user && (
+              <p className="text-muted">
+                Browse our collection and add some stylish shoes to your cart!
+              </p>
+            )}
           </div>
         ) : (
           <>
@@ -184,7 +201,7 @@ const Cart = () => {
                   </div>
 
                   <div className="total-price " style={{ textAlign: "center" }}>
-                    ${item.price * item.quantity}
+                    LKR {item.price * item.quantity} {/* ✅ Changed $ to LKR */}
                   </div>
                   <button
                     className="remove-btn"
@@ -195,26 +212,38 @@ const Cart = () => {
                 </div>
               </li>
             ))}
-            <div className="total">Total: ${totalPrice}</div>
+            <div className="total">Total: LKR {totalPrice}</div> {/* ✅ Changed $ to LKR */}
+            
+            {/* ✅ Improved checkout button with login check */}
             <Button
               className="btn btn-primary"
               style={{ width: "100%" }}
-              onClick={() => setShowModal(true)}
+              onClick={handleCheckoutClick}
             >
-              Checkout
+              {user || localStorage.getItem('token') ? 'Proceed to Checkout' : 'Login to Checkout'}
             </Button>
+            
+            {/* ✅ Show message for non-logged-in users */}
+            {!user && !localStorage.getItem('token') && (
+              <div className="alert alert-info mt-2" style={{ textAlign: 'center' }}>
+                <small>Please login to complete your purchase</small>
+              </div>
+            )}
           </>
         )}
       </div>
-      <CheckoutPopup
-        show={showModal}
-        handleClose={() => setShowModal(false)}
-        cartItems={cartItems}
-        totalPrice={totalPrice}
-        handleCheckout={handleCheckout}
-      />
+      
+      {/* ✅ Only show checkout popup if user is logged in */}
+      {(user || localStorage.getItem('token')) && (
+        <CheckoutPopup
+          show={showModal}
+          handleClose={() => setShowModal(false)}
+          cartItems={cartItems}
+          totalPrice={totalPrice}
+          handleCheckout={handleCheckout}
+        />
+      )}
     </div>
-
   );
 };
 

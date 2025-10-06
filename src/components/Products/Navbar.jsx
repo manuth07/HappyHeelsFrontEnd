@@ -17,6 +17,8 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const navigate = useNavigate();
   const isAuthenticated = localStorage.getItem("token");
+  const storedUser = localStorage.getItem('user');
+  const role = storedUser ? JSON.parse(storedUser).role : null;
 
   useEffect(() => {
     fetchData();
@@ -79,9 +81,10 @@ const handleCategorySelect = async (category) => {
   }, [theme]);
 
   const handleLogout = () => {
-    localStorage.removeItem("jwtToken");
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     navigate("/login");
-    window.location.reload(); // Force a reload to clear all states and re-render
+    window.location.reload();
   };
 
   // ✅ Updated categories for shoe store
@@ -125,12 +128,19 @@ const handleCategorySelect = async (category) => {
                   </Link>
                 </li>
 
-                {isAuthenticated && (
-                  <li className="nav-item">
-                    <Link className="nav-link" to="/add_product">
-                      Add Product
-                    </Link>
-                  </li>
+                {isAuthenticated && role === 'ROLE_ADMIN' && (
+                  <>
+                    <li className="nav-item">
+                      <Link className="nav-link" to="/admin/dashboard">
+                        Dashboard
+                      </Link>
+                    </li>
+                    <li className="nav-item">
+                      <Link className="nav-link" to="/add_product">
+                        Add Product
+                      </Link>
+                    </li>
+                  </>
                 )}
 
                 {/* ✅ Categories dropdown for shoes */}

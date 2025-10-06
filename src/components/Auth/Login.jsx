@@ -9,6 +9,7 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [loginType, setLoginType] = useState('user'); // 'user' or 'admin'
     const navigate = useNavigate();
     const { refreshData, setUser } = useContext(AppContext);
 
@@ -16,34 +17,39 @@ const Login = () => {
         e.preventDefault();
         setError('');
         try {
-            console.log('Login Request Payload:', { email, password });
+            console.log('Login as:', loginType);
             const response = await API.post('/auth/login', {
                 email,
                 password,
             });
             
-            const { token, user } = response.data;
+            console.log('Login response:', response.data);
             
-            // ✅ Store as 'token' (consistent naming)
+            const { token, email: userEmail, name, role } = response.data;
+            
             localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify({ email: userEmail, name, role }));
             
-            // Update user in context
             if (setUser) {
-                setUser(user);
+                setUser({
+                    email: userEmail,
+                    name: name,
+                    role: role
+                });
             }
             
-            console.log('Login successful, token:', token);
+            console.log('Login successful! Role:', role);
             
-            // Refresh data before navigating
-            if (refreshData) {
-                await refreshData();
+            // Redirect based on role
+            if (role === 'ROLE_ADMIN') {
+                navigate('/admin/dashboard');
+            } else {
+                navigate('/');
             }
-            
-            navigate('/');
             
         } catch (err) {
-            console.error('Login error:', err.response ? err.response.data : err.message);
-            setError(err.response?.data?.message || 'Invalid email or password');
+            console.error('Login error:', err);
+            setError('Invalid email or password');
         }
     };
 
@@ -54,8 +60,26 @@ const Login = () => {
     return (
         <div className="auth-container">
             <div className="auth-card">
-                <h2 className="auth-title">Login</h2>
+                <h2 className="auth-title">Login to HappyHeels</h2>
+                
+                {/* ✅ Role Selection Tabs */}
+                <div className="login-type-tabs">
+                    <button 
+                        className={`tab ${loginType === 'user' ? 'active' : ''}`}
+                        onClick={() => setLoginType('user')}
+                    >
+                        👟 Customer Login
+                    </button>
+                    <button 
+                        className={`tab ${loginType === 'admin' ? 'active' : ''}`}
+                        onClick={() => setLoginType('admin')}
+                    >
+                        ⚙️ Admin Login
+                    </button>
+                </div>
+
                 {error && <div className="alert alert-danger">{error}</div>}
+                
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label htmlFor="emailInput">Email address</label>
@@ -65,6 +89,7 @@ const Login = () => {
                             id="emailInput"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
+                            placeholder={loginType === 'admin' ? "admin@happyheels.com" : "your-email@example.com"}
                             required
                         />
                     </div>
@@ -77,6 +102,7 @@ const Login = () => {
                                 id="passwordInput"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
+                                placeholder={loginType === 'admin' ? "admin123" : "Enter your password"}
                                 required
                             />
                             <span className="password-toggle-icon" onClick={togglePasswordVisibility}>
@@ -84,8 +110,18 @@ const Login = () => {
                             </span>
                         </div>
                     </div>
-                    <button type="submit" className="auth-button">Login</button>
+                    <button type="submit" className="auth-button">
+                        {loginType === 'admin' ? 'Admin Login' : 'Customer Login'}
+                    </button>
                 </form>
+
+                {/* ✅ Show admin credentials hint */}
+                {loginType === 'admin' && (
+                    <div className="admin-hint">
+                        <small>Demo Admin: admin@happyheels.com / admin123</small>
+                    </div>
+                )}
+
                 <p className="auth-link-text">
                     Don't have an account? <Link to="/register">Register here</Link>
                 </p>

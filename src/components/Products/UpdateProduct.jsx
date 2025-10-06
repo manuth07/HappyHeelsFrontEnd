@@ -169,12 +169,10 @@ const UpdateProduct = () => {
               id="category"
             >
               <option value="">Select category</option>
-              <option value="laptop">Laptop</option>
-              <option value="headphone">Headphone</option>
-              <option value="mobile">Mobile</option>
-              <option value="electronics">Electronics</option>
-              <option value="toys">Toys</option>
-              <option value="fashion">Fashion</option>
+              <option value="Gents">Gents</option>
+              <option value="Ladies">Ladies</option>
+              <option value="Kids">Kids</option>
+              <option value="Accessories">Accessories</option>
             </select>
           </div>
 

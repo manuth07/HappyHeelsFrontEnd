@@ -1,29 +1,30 @@
 import "./App.css";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Home from "./components/Products/Home";
 import Navbar from "./components/Products/Navbar";
 import Cart from "./components/Products/Cart";
 import AddProduct from "./components/Products/AddProduct";
 import Product from "./components/Products/Product";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { AppProvider } from "./Context/Context";
 import UpdateProduct from "./components/Products/UpdateProduct";
 import Login from "./components/Auth/Login";
 import Register from "./components/Auth/Register";
 import PrivateRoute from "./components/Auth/PrivateRoute";
+import AdminDashboard from "./components/Admin/AdminDashboard"; // ✅ Add this import
+import ManageUsers from "./components/Admin/ManageUsers";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import 'bootstrap/dist/css/bootstrap.min.css';
-
 
 function App() {
   const [cart, setCart] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const location = useLocation();
 
   const handleCategorySelect = (category) => {
     setSelectedCategory(category);
-    console.log("Selected category:", category);
   };
+
   const addToCart = (product) => {
     const existingProduct = cart.find((item) => item.id === product.id);
     if (existingProduct) {
@@ -39,54 +40,76 @@ function App() {
     }
   };
 
+  // ✅ Don't show navbar on login/register pages
+  const showNavbar = !['/login', '/register'].includes(location.pathname);
+
   return (
     <AppProvider>
-        <Navbar onSelectCategory={handleCategorySelect}
-         />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route
-            path="/"
-            element={
-              <Home addToCart={addToCart} selectedCategory={selectedCategory}
-              />
-            }
-          />
-          <Route
-            path="/add_product"
-            element={
-              <PrivateRoute>
-                <AddProduct />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/product/:id"
-            element={
-              <PrivateRoute>
-                <Product />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/cart"
-            element={
-              <PrivateRoute>
-                <Cart />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/product/update/:id"
-            element={
-              <PrivateRoute>
-                <UpdateProduct />
-              </PrivateRoute>
-            }
-          />
-        </Routes>
+      {/* ✅ Conditionally render navbar */}
+      {showNavbar && <Navbar onSelectCategory={handleCategorySelect} />}
+      
+      <Routes>
+        {/* ✅ PUBLIC ROUTES - No login required */}
+        <Route 
+          path="/" 
+          element={
+            <Home 
+              addToCart={addToCart} 
+              selectedCategory={selectedCategory}
+            />
+          } 
+        />
+        
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        
+        {/* ✅ Product details PUBLIC - View products without login */}
+        <Route path="/product/:id" element={<Product addToCart={addToCart} />} />
+        
+        {/* ✅ USER ROUTES - Any logged-in user */}
+        <Route
+          path="/cart"
+          element={
+            <PrivateRoute>
+              <Cart />
+            </PrivateRoute>
+          }
+        />
+        
+        {/* ✅ ADMIN ONLY ROUTES */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <PrivateRoute requiredRole="ROLE_ADMIN">
+              <AdminDashboard />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <PrivateRoute requiredRole="ROLE_ADMIN">
+              <ManageUsers />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/add_product"
+          element={
+            <PrivateRoute requiredRole="ROLE_ADMIN">
+              <AddProduct />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/product/update/:id"
+          element={
+            <PrivateRoute>
+              <UpdateProduct />
+            </PrivateRoute>
+          }
+        />
+      </Routes>
     </AppProvider>
   );
 }
